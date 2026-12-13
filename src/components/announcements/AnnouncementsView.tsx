@@ -45,6 +45,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [selectedCourseFilter, setSelectedCourseFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
+  const [announcementToDelete, setAnnouncementToDelete] = useState<Announcement | null>(null);
 
   // Modal create announcement state
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -102,13 +103,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const handleDeleteAnnouncement = (e: React.MouseEvent, ann: Announcement) => {
     e.stopPropagation();
-    if (window.confirm(`Hapus pengumuman "${ann.title}"? Pengumuman ini akan ditarik dari seluruh mahasiswa.`)) {
-      studentService.deleteAnnouncement(ann.id);
-      if (selectedAnnouncement?.id === ann.id) {
-        setSelectedAnnouncement(null);
-      }
-      onDataUpdated?.();
+    setAnnouncementToDelete(ann);
+  };
+
+  const handleConfirmDeleteAnnouncement = () => {
+    if (!announcementToDelete) return;
+    studentService.deleteAnnouncement(announcementToDelete.id);
+    if (selectedAnnouncement?.id === announcementToDelete.id) {
+      setSelectedAnnouncement(null);
     }
+    setAnnouncementToDelete(null);
+    onDataUpdated?.();
   };
 
   return (
@@ -454,11 +459,66 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               <span>
                 Pengirim: <strong>{selectedAnnouncement.authorName}</strong> ({selectedAnnouncement.authorRole})
               </span>
+              <div className="flex items-center gap-2">
+                {isLecturer && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteAnnouncement(e, selectedAnnouncement)}
+                    className="px-3.5 py-1.5 rounded-lg font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Hapus
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedAnnouncement(null)}
+                  className="px-4 py-1.5 rounded-lg font-semibold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Konfirmasi Hapus Pengumuman */}
+      {announcementToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setAnnouncementToDelete(null)}
+        >
+          <div
+            className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in-95 duration-150"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div className="text-center space-y-1.5">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Hapus Pengumuman?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Yakin ingin menghapus pengumuman <strong className="text-slate-700 dark:text-slate-200">"{announcementToDelete.title}"</strong>? Pengumuman ini akan ditarik dari seluruh mahasiswa.
+              </p>
+            </div>
+            <div className="flex gap-2 pt-2">
               <button
-                onClick={() => setSelectedAnnouncement(null)}
-                className="px-4 py-1.5 rounded-lg font-semibold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300"
+                type="button"
+                onClick={() => setAnnouncementToDelete(null)}
+                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               >
-                Tutup
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteAnnouncement}
+                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors cursor-pointer"
+              >
+                Hapus Pengumuman
               </button>
             </div>
           </div>
